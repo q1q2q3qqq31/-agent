@@ -37,6 +37,10 @@ def test_has_query_overlap(query, text, expected):
         ("叶文洁是谁？", "叶文洁"),
         ("黑暗森林法则是什么？", "黑暗森林法则"),
         ("面壁者罗辑是谁？", "面壁者罗辑"),
+        ("什么是黑暗森林法则？", "黑暗森林法则"),
+        ("什么是三体？", "三体"),
+        ("介绍一下罗辑", "罗辑"),
+        ("请问叶文洁是谁？", "叶文洁"),
         ("随便聊聊", "随便聊聊"),
     ],
 )
@@ -63,6 +67,14 @@ def test_fallback_local_search_hits_by_substring(tmp_path, monkeypatch):
     result = search._fallback_local_search("叶文洁是谁", top_k=3)
     assert "[本地结果 1]" in result
     assert "叶文洁" in result
+
+
+def test_fallback_local_search_what_is_form(tmp_path, monkeypatch):
+    _write_corpus(tmp_path)
+    monkeypatch.setattr(search.settings, "book_path", str(tmp_path))
+    result = search._fallback_local_search("什么是黑暗森林法则", top_k=3)
+    assert "[本地结果 1]" in result
+    assert "黑暗森林法则" in result
 
 
 def test_fallback_local_search_miss(tmp_path, monkeypatch):

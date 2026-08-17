@@ -107,6 +107,20 @@ def test_local_hit_returns_local_source(monkeypatch):
     assert calls["top_k"] == 3
 
 
+def test_local_hit_context_containing_word_failed_is_still_local(monkeypatch):
+    # Regression: novel text often contains the word "失败"; it must not be
+    # mistaken for a failed local search.
+    monkeypatch.setattr(
+        agent,
+        "local_search",
+        lambda *a, **k: "[本地结果 1] 舰队行动失败后，罗辑提出了黑暗森林威慑。",
+    )
+    monkeypatch.setattr(agent, "llm", FakeLLM(output="本地回答"))
+    answer, source = agent.answer_question_with_source("黑暗森林威慑是什么？")
+    assert source == "local"
+    assert answer == "本地回答"
+
+
 def test_local_llm_error_returns_fallback(monkeypatch):
     monkeypatch.setattr(
         agent,

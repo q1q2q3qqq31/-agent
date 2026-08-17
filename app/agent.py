@@ -88,7 +88,7 @@ def answer_question_with_source(question: str, prefer_local_only: bool = False) 
 
     search_question = _search_term_for_question(question)
     local_context = local_search(search_question or question, top_k=3)
-    if "未在本地知识库中找到相似内容" not in local_context and "失败" not in local_context:
+    if "未在本地知识库中找到相似内容" not in local_context:
         prompt = ChatPromptTemplate.from_messages(
             [
                 (

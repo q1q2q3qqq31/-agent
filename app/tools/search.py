@@ -33,8 +33,16 @@ def _tokenize(text: str):
 
 
 def _extract_primary_terms(query: str) -> str:
+    candidate = (query or "").strip()
+    # 先去掉开头的疑问/请求引导词，避免"什么是X"被切出空串导致本地检索未命中
+    for prefix in (
+        "什么是", "什么叫做", "什么叫", "什么", "介绍一下", "介绍下",
+        "请问", "告诉我", "解释一下", "解释下", "说一说", "说说",
+    ):
+        if candidate.startswith(prefix):
+            candidate = candidate[len(prefix):]
+            break
     markers = ["是谁", "是什么", "什么", "为什么", "怎么", "如何", "有关", "相关", "吗", "请问", "介绍", "和三体有关吗", "三体有关吗"]
-    candidate = query.strip()
     for marker in markers:
         if marker in candidate:
             candidate = candidate.split(marker, 1)[0]
