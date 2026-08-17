@@ -154,25 +154,31 @@ def _is_public_definition_query(query: str) -> bool:
     return any(marker in q for marker in public_markers)
 
 
-def web_search(query: str, max_results: int = 5) -> str:
-    """External web search.
+def _search_returned_results(text: str) -> bool:
+    """True if a web-search backend returned actual results rather than a failure."""
+    if not text:
+        return False
+    return not (text.startswith("外网搜索") and ("失败" in text or "未返回有效结果" in text))
 
-    Priority order:
-    1) If TAVILY_API_KEY is configured in settings, use Tavily API.
-    2) Otherwise, fall back to DuckDuckGo Instant Answer API (no API key required).
 
-    Returns a readable concatenation of results or an error string.
-    """
-    sensitive_words = ["面壁计划", "面壁者计划", "水滴"]
-    if any(word in query for word in sensitive_words) and not _is_public_definition_query(query):
-        return "已拦截敏感搜索词，建议改用更安全的公开关键词进行搜索。"
-
-    proxies = _http_proxies()
-
-    def _format_tavily(items):
+def _tavily_search(query: str, max_results: int = 5, proxies: dict | None = None) -> str:
+    try:
+        response = requests.post(
+            "https://api.tavily.com/search",
+            json={
+                "api_key": settings.tavily_api_key,
+                "query": query,
+                "max_results": max_results,
+                "include_answer": True,
+                "include_raw_content": False,
+            },
+            timeout=20,
+            proxies=proxies,
+        )
+        response.raise_for_status()
+        items = response.json().get("results", [])
         if not items:
-            return "外网搜索未返回有效结果。"
-
+            return "外网搜索（Tavily）未返回有效结果。"
         blocks = []
         for idx, item in enumerate(items[:max_results], start=1):
             title = item.get("title") or item.get("name") or "无标题"
@@ -180,34 +186,85 @@ def web_search(query: str, max_results: int = 5) -> str:
             url = item.get("url") or ""
             blocks.append(f"[外网结果 {idx}] {title}\n{snippet}\n{url}")
         return "\n\n---\n\n".join(blocks)
+    except Exception as exc:  # pragma: no cover - runtime guard
+        return f"外网搜索（Tavily）失败：{exc}"
+
+
+def _baidu_search(query: str, max_results: int = 5, proxies: dict | None = None) -> str:
+    """Baidu web search without an API key (works in mainland China)."""
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+    }
+    try:
+        response = requests.get(
+            "https://www.baidu.com/s",
+            params={"wd": query},
+            headers=headers,
+            timeout=15,
+            proxies=proxies,
+        )
+        response.raise_for_status()
+        html = response.text
+        # Baidu lists results under <h3> title anchors; split on <h3> to isolate each result.
+        chunks = re.split(r"<h3[^>]*>", html)
+        results = []
+        for chunk in chunks[1:]:
+            m = re.search(r'<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', chunk, re.S)
+            if not m:
+                continue
+            url = m.group(1)
+            title = re.sub(r"<[^>]+>", "", m.group(2)).strip()
+            if not title or not url.startswith("http"):
+                continue
+            body = re.sub(r"<[^>]+>", " ", chunk)
+            body = re.sub(r"\s+", " ", body).strip()
+            snippet = body.replace(title, "", 1).strip()[:180]
+            results.append((title, url, snippet))
+            if len(results) >= max_results:
+                break
+        if not results:
+            return "外网搜索（百度）未返回有效结果。"
+        blocks = [f"[外网结果 {i}] {title}\n{snippet}\n{url}" for i, (title, url, snippet) in enumerate(results, 1)]
+        return "\n\n---\n\n".join(blocks)
+    except Exception as exc:  # pragma: no cover - runtime guard
+        return f"外网搜索（百度）失败：{exc}"
+
+
+def web_search(query: str, max_results: int = 5) -> str:
+    """External web search.
+
+    Priority order:
+    1) Tavily API if TAVILY_API_KEY is configured in settings.
+    2) DuckDuckGo Instant Answer API (no API key required).
+    3) Baidu web search (no API key required; works in mainland China).
+
+    Returns a readable concatenation of results or a failure string.
+    """
+    sensitive_words = ["面壁计划", "面壁者计划", "水滴"]
+    if any(word in query for word in sensitive_words) and not _is_public_definition_query(query):
+        return "已拦截敏感搜索词，建议改用更安全的公开关键词进行搜索。"
+
+    proxies = _http_proxies()
+    notes = []
 
     if settings.tavily_api_key:
-        try:
-            response = requests.post(
-                "https://api.tavily.com/search",
-                json={
-                    "api_key": settings.tavily_api_key,
-                    "query": query,
-                    "max_results": max_results,
-                    "include_answer": True,
-                    "include_raw_content": False,
-                },
-                timeout=20,
-                proxies=proxies,
-            )
-            response.raise_for_status()
-            result = response.json()
-            items = result.get("results", [])
-            return _format_tavily(items)
-        except Exception as exc:  # pragma: no cover - runtime guard
-            fallback_msg = f"外网搜索（Tavily）失败：{exc}，已切换到安全备用搜索。"
-            try:
-                return _duckduckgo_search(query, max_results=max_results, proxies=proxies) + f"\n\n---\n\n{fallback_msg}"
-            except Exception:
-                return fallback_msg
+        tavily_result = _tavily_search(query, max_results=max_results, proxies=proxies)
+        if _search_returned_results(tavily_result):
+            return tavily_result
+        notes.append("Tavily 未返回结果")
 
-    return _duckduckgo_search(query, max_results=max_results, proxies=proxies)
+    ddg_result = _duckduckgo_search(query, max_results=max_results, proxies=proxies)
+    if _search_returned_results(ddg_result):
+        return ddg_result
+    notes.append("DuckDuckGo 不可用")
 
+    baidu_result = _baidu_search(query, max_results=max_results, proxies=proxies)
+    if _search_returned_results(baidu_result):
+        return baidu_result
+    notes.append("百度未返回结果")
+
+    return "外网搜索失败：" + "；".join(notes) + "，请检查网络或稍后重试。"
 
 def _duckduckgo_search(query: str, max_results: int = 5, proxies: dict | None = None) -> str:
     try:

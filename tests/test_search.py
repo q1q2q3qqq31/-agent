@@ -126,3 +126,63 @@ def test_duckduckgo_search_returns_failure_on_network_error(monkeypatch):
     result = search._duckduckgo_search("测试", max_results=3, proxies=None)
     assert result.startswith("外网搜索失败：")
     assert "DuckDuckGo" in result
+
+
+# ------------------------------------------- web fallback chain (mocked)
+
+
+class _FakeResp:
+    def __init__(self, text=""):
+        self.text = text
+
+    def raise_for_status(self):
+        return None
+
+
+BAIDU_HTML = """<html><body>
+<div class="result c-container" id="1">
+<h3 class="c-title t"><a href="https://example.com/a">三体作者是刘慈欣</a></h3>
+<div class="c-abstract">刘慈欣是中国著名科幻作家，著有《三体》三部曲。</div>
+</div>
+<div class="result c-container" id="2">
+<h3 class="c-title t"><a href="https://example.com/b">三体三部曲简介</a></h3>
+<div class="c-abstract">《三体》系列讲述地球文明与三体文明的较量。</div>
+</div>
+</body></html>"""
+
+
+def test_baidu_search_parses_results(monkeypatch):
+    monkeypatch.setattr(search.requests, "get", lambda *a, **k: _FakeResp(BAIDU_HTML))
+    result = search._baidu_search("三体的作者是谁", max_results=2)
+    assert "[外网结果 1]" in result
+    assert "三体作者是刘慈欣" in result
+    assert "https://example.com/a" in result
+    assert "[外网结果 2]" in result
+
+
+def test_web_search_falls_back_to_baidu_when_ddg_fails(monkeypatch):
+    monkeypatch.setattr(search, "_duckduckgo_search", lambda *a, **k: "外网搜索失败：timeout")
+    monkeypatch.setattr(search, "_baidu_search", lambda *a, **k: "[外网结果 1] 刘慈欣三体\n中文结果\nhttps://example.com")
+    result = search.web_search("三体的作者是谁")
+    assert "[外网结果 1]" in result
+    assert "刘慈欣" in result
+
+
+def test_web_search_failure_when_all_backends_fail(monkeypatch):
+    monkeypatch.setattr(search, "_duckduckgo_search", lambda *a, **k: "外网搜索未返回有效结果。")
+    monkeypatch.setattr(search, "_baidu_search", lambda *a, **k: "外网搜索（百度）失败：timeout")
+    result = search.web_search("三体的作者是谁")
+    assert result.startswith("外网搜索失败：")
+    assert "百度" in result
+
+
+def test_web_search_uses_tavily_when_key_configured(monkeypatch):
+    monkeypatch.setattr(search.settings, "tavily_api_key", "fake-key")
+    monkeypatch.setattr(search, "_tavily_search", lambda *a, **k: "[外网结果 1] Tavily 结果\nhttps://example.com")
+    monkeypatch.setattr(
+        search,
+        "_duckduckgo_search",
+        lambda *a, **k: (_ for _ in ()).throw(AssertionError("ddg should not be called")),
+    )
+    result = search.web_search("三体的作者是谁")
+    assert "Tavily 结果" in result
