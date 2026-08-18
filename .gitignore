@@ -7,3 +7,5 @@ vector_store/
 logs/
 data/*.txt
 !data/three_body.txt
+build/
+dist/

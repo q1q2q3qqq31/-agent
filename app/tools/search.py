@@ -14,7 +14,7 @@ except Exception:
     # Fallback for environments that still use the langchain_community shim
     from langchain_community.embeddings import OllamaEmbeddings
 
-from app.config import BASE_DIR, settings
+from app.config import APP_DATA_DIR, settings
 
 
 def _http_proxies() -> dict | None:
@@ -47,6 +47,9 @@ def _extract_primary_terms(query: str) -> str:
         if marker in candidate:
             candidate = candidate.split(marker, 1)[0]
             break
+    # 判断/验证类问句（"X是Y吗"）取"是"之前的主语，提升本地检索命中
+    if "是" in candidate:
+        candidate = candidate.split("是", 1)[0]
     candidate = candidate.replace("？", "").replace("?", "").replace("。", "").replace("!", "").replace("！", "").strip()
     return candidate
 
@@ -56,7 +59,11 @@ def _has_query_overlap(query: str, text: str) -> bool:
     text_tokens = set(_tokenize(text))
     if not query_tokens:
         return False
-    return bool(query_tokens & text_tokens)
+    if query_tokens & text_tokens:
+        return True
+    # 中文整段连写时按词元切分会拆散短语，退化到子串判断
+    q = query.strip().lower()
+    return bool(q and q in text.lower())
 
 
 def _fallback_local_search(query: str, top_k: int = 5) -> str:
@@ -78,7 +85,9 @@ def _fallback_local_search(query: str, top_k: int = 5) -> str:
         return "未在本地知识库中找到相似内容。"
 
     candidates = []
-    for path in sorted(target.rglob("*.txt")):
+    for path in sorted(
+        p for p in target.rglob("*") if p.suffix.lower() in (".txt", ".md")
+    ):
         try:
             text = path.read_text(encoding="utf-8-sig")
         except Exception:
@@ -114,7 +123,7 @@ def _fallback_local_search(query: str, top_k: int = 5) -> str:
 def _get_vector_store() -> Chroma:
     embeddings = OllamaEmbeddings(model=settings.embedding_model, base_url=settings.ollama_base_url)
     return Chroma(
-        persist_directory=str(BASE_DIR / "vector_store"),
+        persist_directory=str(APP_DATA_DIR / "vector_store"),
         embedding_function=embeddings,
         collection_name=settings.collection_name,
     )
@@ -190,46 +199,6 @@ def _tavily_search(query: str, max_results: int = 5, proxies: dict | None = None
         return f"外网搜索（Tavily）失败：{exc}"
 
 
-def _baidu_search(query: str, max_results: int = 5, proxies: dict | None = None) -> str:
-    """Baidu web search without an API key (works in mainland China)."""
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
-        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-    }
-    try:
-        response = requests.get(
-            "https://www.baidu.com/s",
-            params={"wd": query},
-            headers=headers,
-            timeout=15,
-            proxies=proxies,
-        )
-        response.raise_for_status()
-        html = response.text
-        # Baidu lists results under <h3> title anchors; split on <h3> to isolate each result.
-        chunks = re.split(r"<h3[^>]*>", html)
-        results = []
-        for chunk in chunks[1:]:
-            m = re.search(r'<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', chunk, re.S)
-            if not m:
-                continue
-            url = m.group(1)
-            title = re.sub(r"<[^>]+>", "", m.group(2)).strip()
-            if not title or not url.startswith("http"):
-                continue
-            body = re.sub(r"<[^>]+>", " ", chunk)
-            body = re.sub(r"\s+", " ", body).strip()
-            snippet = body.replace(title, "", 1).strip()[:180]
-            results.append((title, url, snippet))
-            if len(results) >= max_results:
-                break
-        if not results:
-            return "外网搜索（百度）未返回有效结果。"
-        blocks = [f"[外网结果 {i}] {title}\n{snippet}\n{url}" for i, (title, url, snippet) in enumerate(results, 1)]
-        return "\n\n---\n\n".join(blocks)
-    except Exception as exc:  # pragma: no cover - runtime guard
-        return f"外网搜索（百度）失败：{exc}"
-
 
 def web_search(query: str, max_results: int = 5) -> str:
     """External web search.
@@ -237,13 +206,14 @@ def web_search(query: str, max_results: int = 5) -> str:
     Priority order:
     1) Tavily API if TAVILY_API_KEY is configured in settings.
     2) DuckDuckGo Instant Answer API (no API key required).
-    3) Baidu web search (no API key required; works in mainland China).
+    Note: DuckDuckGo/Bing 等免 Key 源在国内网络通常不可达或返回无关结果，
+    建议配置 TAVILY_API_KEY（Tavily 免费注册）以获得稳定外网搜索。
 
     Returns a readable concatenation of results or a failure string.
     """
-    sensitive_words = ["面壁计划", "面壁者计划", "水滴"]
-    if any(word in query for word in sensitive_words) and not _is_public_definition_query(query):
-        return "已拦截敏感搜索词，建议改用更安全的公开关键词进行搜索。"
+    sensitive_words = ["面壁计划", "面壁者计划", "水滴", "三体计划", "智子", "黑域", "黑暗森林"]
+    if any(word in query for word in sensitive_words):
+        return "已拦截敏感搜索词：该词属于内部代号，不对外网搜索。请改用更安全的公开关键词，或使用本地知识库。"
 
     proxies = _http_proxies()
     notes = []
@@ -259,12 +229,10 @@ def web_search(query: str, max_results: int = 5) -> str:
         return ddg_result
     notes.append("DuckDuckGo 不可用")
 
-    baidu_result = _baidu_search(query, max_results=max_results, proxies=proxies)
-    if _search_returned_results(baidu_result):
-        return baidu_result
-    notes.append("百度未返回结果")
-
-    return "外网搜索失败：" + "；".join(notes) + "，请检查网络或稍后重试。"
+    return (
+        "外网搜索失败：" + "；".join(notes)
+        + "。国内网络通常需要配置 TAVILY_API_KEY（免费注册 https://tavily.com）才能使用外网搜索。"
+    )
 
 def _duckduckgo_search(query: str, max_results: int = 5, proxies: dict | None = None) -> str:
     try:

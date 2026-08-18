@@ -28,6 +28,12 @@ def test_has_query_overlap(query, text, expected):
     assert search._has_query_overlap(query, text) is expected
 
 
+def test_has_query_overlap_falls_back_to_substring():
+    # 中文整段连写：词元不重叠，但子串命中应视为相关
+    assert search._has_query_overlap("三体的作者", "问：三体的作者是谁？答：刘慈欣。") is True
+    assert search._has_query_overlap("汪淼", "叶文洁是《三体》中的角色") is False
+
+
 # ------------------------------------------------------ primary term parsing
 
 
@@ -41,6 +47,9 @@ def test_has_query_overlap(query, text, expected):
         ("什么是三体？", "三体"),
         ("介绍一下罗辑", "罗辑"),
         ("请问叶文洁是谁？", "叶文洁"),
+        ("三体的作者是刘慈欣吗", "三体的作者"),
+        ("罗辑是不是面壁者", "罗辑"),
+        ("人类第一次面对水滴是什么样的", "人类第一次面对水滴"),
         ("随便聊聊", "随便聊聊"),
     ],
 )
@@ -92,7 +101,8 @@ def test_fallback_local_search_miss(tmp_path, monkeypatch):
     [
         ("面壁计划", True),
         ("水滴", True),
-        ("黑暗森林法则是什么", False),
+        ("黑暗森林法则是什么", True),
+        ("三体计划", True),
     ],
 )
 def test_web_search_intercepts_sensitive_terms(query, expected):
@@ -139,41 +149,19 @@ class _FakeResp:
         return None
 
 
-BAIDU_HTML = """<html><body>
-<div class="result c-container" id="1">
-<h3 class="c-title t"><a href="https://example.com/a">三体作者是刘慈欣</a></h3>
-<div class="c-abstract">刘慈欣是中国著名科幻作家，著有《三体》三部曲。</div>
-</div>
-<div class="result c-container" id="2">
-<h3 class="c-title t"><a href="https://example.com/b">三体三部曲简介</a></h3>
-<div class="c-abstract">《三体》系列讲述地球文明与三体文明的较量。</div>
-</div>
-</body></html>"""
-
-
-def test_baidu_search_parses_results(monkeypatch):
-    monkeypatch.setattr(search.requests, "get", lambda *a, **k: _FakeResp(BAIDU_HTML))
-    result = search._baidu_search("三体的作者是谁", max_results=2)
-    assert "[外网结果 1]" in result
-    assert "三体作者是刘慈欣" in result
-    assert "https://example.com/a" in result
-    assert "[外网结果 2]" in result
-
-
-def test_web_search_falls_back_to_baidu_when_ddg_fails(monkeypatch):
-    monkeypatch.setattr(search, "_duckduckgo_search", lambda *a, **k: "外网搜索失败：timeout")
-    monkeypatch.setattr(search, "_baidu_search", lambda *a, **k: "[外网结果 1] 刘慈欣三体\n中文结果\nhttps://example.com")
+def test_web_search_returns_ddg_results(monkeypatch):
+    monkeypatch.setattr(search, "_duckduckgo_search", lambda *a, **k: "[外网结果 1] 刘慈欣三体\n中文结果\nhttps://example.com")
     result = search.web_search("三体的作者是谁")
     assert "[外网结果 1]" in result
     assert "刘慈欣" in result
 
 
-def test_web_search_failure_when_all_backends_fail(monkeypatch):
+def test_web_search_failure_mentions_tavily_guidance(monkeypatch):
     monkeypatch.setattr(search, "_duckduckgo_search", lambda *a, **k: "外网搜索未返回有效结果。")
-    monkeypatch.setattr(search, "_baidu_search", lambda *a, **k: "外网搜索（百度）失败：timeout")
     result = search.web_search("三体的作者是谁")
     assert result.startswith("外网搜索失败：")
-    assert "百度" in result
+    assert "TAVILY_API_KEY" in result
+    assert "tavily.com" in result
 
 
 def test_web_search_uses_tavily_when_key_configured(monkeypatch):
@@ -186,3 +174,12 @@ def test_web_search_uses_tavily_when_key_configured(monkeypatch):
     )
     result = search.web_search("三体的作者是谁")
     assert "Tavily 结果" in result
+
+
+def test_fallback_local_search_supports_md(tmp_path, monkeypatch):
+    md = tmp_path / "knowledge.md"
+    md.write_text("问：三体的作者是谁？ 答：刘慈欣。\n\n问：三体获过什么奖？ 答：雨果奖。", encoding="utf-8")
+    monkeypatch.setattr(search.settings, "book_path", str(tmp_path))
+    result = search._fallback_local_search("三体的作者是谁", top_k=3)
+    assert "[本地结果 1]" in result
+    assert "刘慈欣" in result
