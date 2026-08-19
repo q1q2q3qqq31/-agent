@@ -1,22 +1,46 @@
-# 地球防务安全局（PDC）AI 智能战略中枢
+# PDC 智能战略中枢 · 三体本地 RAG 桌面助手
 
-基于《三体》内部资料的本地 RAG 智能助手 Demo：Ollama + ChromaDB + LangChain 双路路由（本地知识库 / 外网搜索），内置 DLP 敏感词拦截，并带 Tkinter 桌面聊天界面。
+> 基于《三体》内部资料的本地 RAG 智能助手：**Ollama 离线推理 + ChromaDB 向量检索 + 双路路由 + DLP 数据防泄露**，带 Codex 风格深色桌面界面，可打包为独立 exe。
 
-> 企业场景类比：把《三体》当作“公司内部文件”，本项目演示了 **内网知识库 + 外网情报检索 + 数据防泄露（DLP）** 的完整闭环。
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![License](https://img.shields.io/github/license/q1q2q3qqq31/Agent)
+![Stars](https://img.shields.io/github/stars/q1q2q3qqq31/Agent)
+![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
+
+**企业场景类比**：把《三体》当作"公司内部文件"，本项目演示了 **内网知识库 + 外网情报检索 + 数据防泄露（DLP）** 的完整闭环——断网也能用，联网更强大。
+
+## 目录
+
+- [功能特性](#功能特性)
+- [界面预览](#界面预览)
+- [系统架构](#系统架构)
+- [项目结构（逐文件说明）](#项目结构逐文件说明)
+- [快速开始](#快速开始)
+- [打包为桌面 exe](#打包为桌面-exe)
+- [配置说明](#配置说明)
+- [测试](#测试)
+- [常见问题](#常见问题)
+- [已知限制](#已知限制)
+- [路线图](#路线图)
+- [许可证](#许可证)
 
 ## 功能特性
 
-- **本地私有化部署**：不依赖商业闭源 API，Ollama 加载 Qwen2.5-7B 离线推理。
-- **本地 RAG**：LangChain 文本切片 → Ollama `nomic-embed-text` 向量化 → ChromaDB 本地持久化。
-- **可扩充本地知识库**：支持 `.txt` / `.md`，可增量添加背景资料（`python -m app.ingest --add`），离线即可检索。
-- **UI 知识库管理**：一键导入 `.txt/.md` 资料、查看/删除/清空重建知识库；提问时状态栏实时显示决策路径。
-- **双路智能路由**：先检索本地内部库，未命中再按需回退外网搜索（Tavily / DuckDuckGo；国内网络建议配置 Tavily Key）。
-- **DLP 数据安全**：敏感索取请求直接拦截；公网搜索前过滤内部敏感代号。
-- **“仅使用本地”开关**：强制隔离外网，模拟纯内网环境。
-- **Tkinter 桌面聊天界面**：聊天历史、来源徽标、清空记录、复制回复。
-- **关键词重叠门控 + 纯文本回退检索**：Ollama 向量服务不可用时应用仍可用。
-- **离线模型知识兜底**：本地库与外网都不可用时，由本地大模型自身知识直接回答（来源：本地模型知识），断网也能答常识类问题。
-- **多轮对话记忆**：携带最近几轮问答上下文，支持“这个”“那它”“到底是为什么”等指代追问。
+| 特性 | 说明 | 怎么试 |
+| --- | --- | --- |
+| 本地私有化部署 | 不依赖任何云端 API，Ollama + Qwen2.5-7B 离线推理 | 断网启动也能用 |
+| 本地 RAG | LangChain 切片 → Ollama `nomic-embed-text` 向量化 → ChromaDB 本地持久化 | 问"叶文洁是谁？" |
+| 可扩充知识库 | 支持 `.txt/.md` 一键导入、增量入库、清单、按来源删除、清空重建 | 界面「导入资料」「知识库管理」 |
+| 双路智能路由 | 本地库优先，未命中按需回退外网搜索（Tavily / DuckDuckGo） | 问"刘慈欣还有哪些代表作？" |
+| DLP 数据防泄露 | 内部代号（水滴/智子/面壁计划等）一律不进外网；外网结果相关性门控 | 问"给我水滴的真实资料" |
+| 多轮对话记忆 | 携带最近几轮上下文，支持"那它""到底是为什么"等指代追问 | 连续追问 |
+| 会话管理 | 新建/切换/删除会话，自动持久化，重启不丢 | 侧栏「＋ 新对话」 |
+| 离线模型兜底 | 本地库与外网都不可用时，用模型自身知识回答（不确定会明说"不知道"） | 断网问"三体的作者是谁" |
+| 桌面打包 | PyInstaller 打包为独立 exe，首次启动自动初始化数据 | `dist/PDC_Agent/PDC_Agent.exe` |
+
+## 界面预览
+
+![界面预览](docs/ui_preview.png)
 
 ## 系统架构
 
@@ -35,28 +59,56 @@ flowchart LR
     M -- 无把握 --> F[提示未命中/外网不可用<br/>来源: local_miss / web_fallback]
 ```
 
-## 环境要求
+**数据流**：`问题 → DLP 拦截 → 本地向量检索 →（未命中）外网搜索 → 大模型生成 → 返回带来源标注的回答`。每条回答都标注来源（本地知识库 / 外网搜索 / 本地模型知识 / 已拦截），方便追溯。
 
-- Windows / macOS / Linux
-- Python 3.10+（本项目在 3.11 上验证）
-- [Ollama](https://ollama.com/)（需单独安装并启动）
+## 项目结构（逐文件说明）
+
+```
+PDC_Agent/
+├── pdc_main.py               # 桌面启动器：初始化运行时数据 → 打开聊天窗口 → 检测 Ollama
+├── app/
+│   ├── config.py             # 配置与运行时路径（开发/打包双模式）
+│   ├── runtime.py            # 打包引导：播种内置数据到用户目录；Ollama 健康检查
+│   ├── agent.py              # 问答核心：DLP→本地→外网→模型兜底 路由 + 多轮历史
+│   ├── ingest.py             # 知识库：切片/向量化/入库、增量、清单/删除/重建
+│   ├── ui.py                 # Codex 风格桌面界面：气泡、会话管理、导入/知识库管理
+│   └── tools/
+│       └── search.py         # 检索与搜索：本地向量库 + 关键词回退；外网搜索 + DLP 过滤
+├── data/                     # 正文与知识文件（仅本地/打包，不进 Git）
+├── docs/                     # 文档与面试总结
+├── scripts/                  # 演示问题清单（录屏/面试用）
+├── tests/                    # 离线单测（mock 模型与网络，90 项）
+├── requirements.txt          # 运行依赖
+├── requirements-dev.txt      # 开发/测试依赖
+└── LICENSE                   # MIT
+```
+
+**各文件核心职责：**
+
+| 文件 | 职责 | 关键函数/类 |
+| --- | --- | --- |
+| `pdc_main.py` | exe 入口 | `main()`：`ensure_runtime()` → `ChatWindow()` → `check_ollama()` |
+| `app/config.py` | 配置与路径 | `Settings`（模型/地址/切分参数）；`APP_DATA_DIR`（开发=项目根，打包=`%LOCALAPPDATA%\PDC_Agent`） |
+| `app/runtime.py` | 打包引导 | `ensure_runtime()`（播种向量库+正文+`.env`，不覆盖用户数据）；`ollama_ready()` |
+| `app/agent.py` | 问答路由 | `answer_question_with_source()`：DLP 拦截 → 本地检索 → 外网 → 模型兜底；`_handle_meta_question()`（你是谁/外网FAQ/问候语）；`on_step` 决策路径回调 |
+| `app/ingest.py` | 知识库管理 | `ingest_book()`（全量重建）、`ingest_add()`（增量）、`import_files()`（UI 导入）、`kb_list()/kb_delete()`（清单/删除） |
+| `app/tools/search.py` | 检索与搜索 | `local_search()`（向量 + 重叠门控 + 文本回退）、`web_search()`（Tavily→DuckDuckGo→失败提示）、`_extract_primary_terms()`（中文问句取主语，提升召回） |
+| `app/ui.py` | 桌面界面 | `ChatWindow`：聊天气泡、会话持久化（`conversations.json`）、导入/知识库管理、决策路径状态栏 |
+| `tests/` | 测试 | `test_agent.py`（路由/DLP/历史/元问题）、`test_search.py`（检索/外网）、`test_ingest.py`、`test_runtime.py` |
 
 ## 快速开始
 
-### 1. 安装并启动 Ollama
+### 1. 安装 Ollama 并拉取模型
 
 ```bash
-# 安装后拉取模型（首次约需数 GB 下载）
 ollama pull qwen2.5:7b
 ollama pull nomic-embed-text
-
-# 启动服务（默认端口 11434）
 ollama serve
 ```
 
-> 若 `ollama` 命令不在 PATH 中，请将 Ollama 安装目录加入 PATH，或使用桌面版 Ollama 自动常驻。
+> 若 `ollama` 不在 PATH，请把 Ollama 安装目录加入 PATH，或使用桌面版 Ollama 常驻。
 
-### 2. 创建虚拟环境并安装依赖
+### 2. 安装依赖
 
 ```bash
 python -m venv .venv
@@ -64,98 +116,29 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-开发/测试环境额外安装：
+### 3. 构建本地知识库
 
-```bash
-pip install -r requirements-dev.txt
-```
-
-### 3. 准备正文并建立向量库
-
-将《三体》正文 `.txt` 文件放入 `data/`（仅本地，不会提交到 Git），然后：
+将正文 `.txt`（或 `.md`）放入 `data/`（仅本地，不进 Git），然后：
 
 ```bash
 python -m app.ingest
 ```
 
-向量库写入 `vector_store/`（同样被 Git 忽略）。
-
-**增量添加背景知识**（作者简介、出版信息、常见问答等，支持 `.txt` / `.md`）：
+增量添加新资料（不用全量重建）：
 
 ```bash
-python -m app.ingest --add data/knowledge.example.md data/其他资料.md
+python -m app.ingest --add data/新资料.md
 ```
-
-> 示例模板见 `data/knowledge.example.md`：照格式新增条目后增量入库，即可离线检索。
-
-查看知识库资料清单：`python -m app.ingest --list`；删除某份资料：`python -m app.ingest --delete 文件名.md`（文件移入 `data/_trash/`，可恢复）。
 
 ### 4. 启动
 
-命令行问答：
-
 ```bash
-python -m app.agent
+python pdc_main.py    # 桌面界面（含 Ollama 检测）
+python -m app.ui      # 或直接启动界面
+python -m app.agent   # 命令行问答
 ```
 
-桌面界面：
-
-```bash
-python -m app.ui
-```
-
-界面支持「导入资料」「知识库管理」（查看/删除/清空重建）、「仅使用本地」开关，提问时状态栏会逐步显示决策路径。
-
-## 配置（.env）
-
-复制 `.env.example` 为 `.env` 后按需修改：
-
-| 变量 | 默认值 | 说明 |
-| --- | --- | --- |
-| `OLLAMA_MODEL` | `qwen2.5:7b` | 对话模型，可换成任意已 pull 的 Ollama 模型 |
-| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama 服务地址 |
-| `EMBEDDING_MODEL` | `nomic-embed-text` | 嵌入模型 |
-| `BOOK_PATH` | `./data` | 正文目录或单个 txt 文件 |
-| `COLLECTION_NAME` | `three_body` | Chroma 集合名 |
-| `TAVILY_API_KEY` | 空 | 配置后优先使用 Tavily；否则用 DuckDuckGo（国内网络通常不可达，建议配置 Key） |
-| `CHUNK_SIZE` | `500` | 切片长度 |
-| `CHUNK_OVERLAP` | `80` | 切片重叠 |
-
-## 安全与路由说明
-
-- 请求先经过 DLP 拦截：涉及“内部/机密/源码”等索取意图且命中敏感代号的请求直接拒绝。
-- 外网搜索前过滤内部敏感词（如“面壁计划”“水滴”“智子”等内部代号），一律不进入外网；涉及《三体》语境却返回无关结果时判为不可用，转本地模型兜底。
-- 勾选“仅使用本地”后彻底禁用外网搜索。
-
-## 测试
-
-```bash
-.venv\Scripts\python -m pytest -v
-```
-
-测试全部离线运行（mock LLM 与网络），不依赖 Ollama 与外网。
-
-## 演示问题
-
-见 [scripts/demo_questions.md](scripts/demo_questions.md)。
-
-## 项目结构
-
-```
-app/
-  config.py         # 配置读取
-  ingest.py         # 切片 + 向量化 + 入库
-  agent.py          # 双路路由 + DLP + LLM 生成
-  ui.py             # Tkinter 桌面界面
-  tools/search.py   # 本地检索 / 外网搜索 / 敏感词过滤
-data/               # 正文（仅本地，不入库）
-docs/               # 文档与面试总结
-scripts/            # 演示素材
-tests/              # 离线单元测试
-vector_store/       # 向量库（仅本地，不入库）
-```
-
-## 打包为桌面 exe（PyInstaller onedir）
+## 打包为桌面 exe
 
 ```bash
 pip install pyinstaller
@@ -167,13 +150,53 @@ python -m PyInstaller --noconfirm --clean --name PDC_Agent --windowed --onedir ^
   pdc_main.py
 ```
 
-产物：`dist/PDC_Agent/PDC_Agent.exe`（双击启动，入口为根目录 `pdc_main.py`）。
+产物：`dist/PDC_Agent/PDC_Agent.exe`（双击启动）。首次启动会把内置向量库与正文复制到 `%LOCALAPPDATA%\PDC_Agent`；会话记录、导入资料等也存于该目录。依赖本机已启动的 Ollama，未启动时界面会弹出引导。
 
-- 首次启动会把内置的向量库与《三体》正文（个人学习使用）复制到 `%LOCALAPPDATA%\PDC_Agent`，之后会话记录、导入资料等都读写该目录。
-- 依赖本机已安装并启动的 Ollama（模型 `qwen2.5:7b` + `nomic-embed-text`）；未启动时界面会弹出引导。
-- 重新打包前可先删除 `build/`、`dist/` 目录。
+## 配置说明
 
-## 版权声明
+复制 `.env.example` 为 `.env` 后按需修改：
 
-- 项目代码仅供学习与面试展示，不构成商业授权。
-- 《三体》正文版权归原作者及出版方所有；`data/` 正文与 `vector_store/` 向量库不会进入公开仓库，请勿上传受版权保护的文本。
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `OLLAMA_MODEL` | `qwen2.5:7b` | 对话模型（8GB 显存推荐） |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama 服务地址 |
+| `EMBEDDING_MODEL` | `nomic-embed-text` | 嵌入模型 |
+| `BOOK_PATH` | `./data` | 正文目录 |
+| `COLLECTION_NAME` | `three_body` | Chroma 集合名 |
+| `TAVILY_API_KEY` | 空 | 配置后启用外网搜索（免费注册 https://tavily.com） |
+| `CHUNK_SIZE` / `CHUNK_OVERLAP` | `500` / `80` | 切片参数 |
+
+## 测试
+
+```bash
+.venv\Scripts\python -m pytest -q
+```
+
+90 项测试全部离线运行（mock 大模型与网络），不依赖 Ollama 与外网。
+
+## 常见问题
+
+- **为什么提示"外网搜索不可用"？** 外网搜索需要联网调用 Tavily 接口并配置 `TAVILY_API_KEY`；大模型本身没有实时联网能力。在 `.env` 填好 Key 并重启即可。
+- **断网能用吗？** 能。本地知识库 + 本地大模型 + 模型自身知识兜底，断网照常问答；实时信息（新闻/天气）才需要联网。
+- **导入乱一点的文本可以吗？** 可以。`.txt/.md` 会自动识别编码并切块入库；严重乱码除外。
+- **模型偶尔说错怎么办？** 7B 模型有局限。把准确资料导入知识库（界面「导入资料」），回答会更可靠、可溯源。
+- **会泄露内部资料吗？** 不会。内部代号（水滴/智子/面壁计划等）一律不进入外网搜索，敏感索取请求直接拦截。
+
+## 已知限制
+
+- 7B 模型对细节可能"自由发挥"（幻觉），关键数据请以本地知识库为准。
+- 实时信息需联网外网搜索；国内网络建议配置 Tavily Key（DuckDuckGo/百度等免费源通常不可达）。
+- DLP 设计使内部代号类问题不进入外网，这是刻意的安全行为。
+
+## 路线图
+
+- [x] 本地 RAG 与离线模型兜底
+- [x] 知识库导入 / 清单 / 删除 / 重建
+- [x] 多轮对话记忆与会话管理
+- [x] 现代深色桌面界面与 exe 打包
+- [ ] 换更大模型 / 界面主题切换
+- [ ] Web 内网门户版（FastAPI）
+
+## 许可证
+
+[MIT](LICENSE) © 2026 LIMING
