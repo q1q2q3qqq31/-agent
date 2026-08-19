@@ -370,3 +370,26 @@ def test_history_ignores_invalid_turns():
     ]
     turns = agent._history_messages(history)
     assert turns == [("user", "有效问题"), ("assistant", "有效回答")]
+
+
+
+def test_app_faq_web_search_unavailable(monkeypatch):
+    monkeypatch.setattr(
+        agent,
+        "local_search",
+        lambda *a, **k: (_ for _ in ()).throw(AssertionError("faq question should not search")),
+    )
+    answer, source = agent.answer_question_with_source("为什么说外网搜索不可用？")
+    assert source == "meta"
+    assert "TAVILY_API_KEY" in answer
+
+
+def test_greeting_returns_meta(monkeypatch):
+    monkeypatch.setattr(
+        agent,
+        "local_search",
+        lambda *a, **k: (_ for _ in ()).throw(AssertionError("greeting should not search")),
+    )
+    answer, source = agent.answer_question_with_source("你好")
+    assert source == "meta"
+    assert "有什么可以帮你" in answer

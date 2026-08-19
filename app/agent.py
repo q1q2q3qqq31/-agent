@@ -129,17 +129,38 @@ _META_PATTERNS = [
     "你的模型", "你由什么", "你的原理", "你是基于",
 ]
 
+_APP_FAQ = [
+    (
+        [
+            "外网搜索不可用", "外网搜索用不了", "为什么不能外网搜索",
+            "为什么外网搜索", "外网搜索为什么", "外网搜索怎么", "怎么使用外网搜索",
+        ],
+        "外网搜索是独立的一步：需要联网调用搜索引擎接口（Tavily）拉取资料，"
+        "再由本地大模型组织回答；大模型本身没有实时联网能力。当前未配置免费的 "
+        "TAVILY_API_KEY，且你的网络环境下 DuckDuckGo/百度/Bing 等免费搜索源不可达或不可用，"
+        "所以显示“外网搜索不可用”。配置方法：在项目根目录 .env 中填写 TAVILY_API_KEY"
+        "（到 https://tavily.com 免费注册获取）后重启即可；本地知识库与离线问答不受影响。",
+    ),
+]
+
+_GREETINGS = ("你好", "您好", "嗨", "哈喽", "hello", "hi")
+
 
 def _handle_meta_question(question: str) -> str | None:
     q = (question or "").strip().lower()
     if not q:
         return None
+    for patterns, answer in _APP_FAQ:
+        if any(pat in q for pat in patterns):
+            return answer
     if any(pat in q for pat in _META_PATTERNS):
         return (
             "我是本地 RAG 智能助手：先检索本地向量知识库（《三体》等内部资料），"
-            "由本地大模型（Ollama Qwen2-7B）离线推理生成回答；本地未命中时回退到"
+            "由本地大模型（Ollama Qwen2.5-7B）离线推理生成回答；本地未命中时回退到"
             "模型自身知识，联网时还可调用外网搜索（Tavily）。所有内部资料都在本机，不会外发。"
         )
+    if q.startswith(_GREETINGS) or q in _GREETINGS:
+        return "你好！我是本地 AI 助手，基于《三体》本地知识库与离线大模型。有什么可以帮你？"
     return None
 
 
