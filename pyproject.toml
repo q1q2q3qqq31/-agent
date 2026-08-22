@@ -1,0 +1,28 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["build", "dist", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/web/**" = ["B008"]  # FastAPI 惯用 Depends(...)/File(...) 作默认参数
+"tests/**" = ["B008"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_ignores = false
+follow_imports = "silent"
+files = [
+  "app/core",
+  "app/services",
+  "app/repositories",
+  "app/web",
+  "scripts/eval",
+]
