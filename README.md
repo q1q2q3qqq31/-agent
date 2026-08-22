@@ -1,13 +1,15 @@
-# PDC 智能战略中枢 · 三体本地 RAG 桌面助手
+# PDC 智能战略中枢 · 本地 RAG 智能助手（桌面 + 企业 Web）
 
-> 基于《三体》内部资料的本地 RAG 智能助手：**Ollama 离线推理 + ChromaDB 向量检索 + 双路路由 + DLP 数据防泄露**，带 Codex 风格深色桌面界面，可打包为独立 exe。
+> 基于《三体》内部资料（演示用"企业知识库"）的本地 RAG 智能助手：**Ollama 离线推理 + ChromaDB 向量检索 + 混合检索 + 双路路由 + DLP 数据防泄露 + 审计**。提供 Codex 风格深色**桌面端**与 **FastAPI 企业 Web 门户**两种形态，断网可用、联网更强，可 Docker 部署。
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Version](https://img.shields.io/badge/version-v2.0.0-blue)
 ![License](https://img.shields.io/github/license/q1q2q3qqq31/Agent)
+![CI](https://img.shields.io/github/actions/workflow/status/q1q2q3qqq31/Agent/ci.yml)
 ![Stars](https://img.shields.io/github/stars/q1q2q3qqq31/Agent)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
-**企业场景类比**：把《三体》当作"公司内部文件"，本项目演示了 **内网知识库 + 外网情报检索 + 数据防泄露（DLP）** 的完整闭环——断网也能用，联网更强大。
+**项目定位**：把《三体》当作"公司内部知识库"的演示数据，完整实现 **内网私有化知识库 + 外网情报检索 + DLP 数据防泄露 + 审计日志** 的企业级闭环——断网可用、联网更强；并提供桌面端与 Web 门户两种形态。适合作为"本地化 / 私有化 AI 知识库"的面试作品集项目。
 
 ## 目录
 
@@ -17,6 +19,7 @@
 - [项目结构（逐文件说明）](#项目结构逐文件说明)
 - [快速开始](#快速开始)
 - [打包为桌面 exe](#打包为桌面-exe)
+- [Web 服务版（企业级）](#web-服务版企业级)
 - [配置说明](#配置说明)
 - [测试](#测试)
 - [常见问题](#常见问题)
@@ -30,17 +33,21 @@
 | --- | --- | --- |
 | 本地私有化部署 | 不依赖任何云端 API，Ollama + Qwen2.5-7B 离线推理 | 断网启动也能用 |
 | 本地 RAG | LangChain 切片 → Ollama `nomic-embed-text` 向量化 → ChromaDB 本地持久化 | 问"叶文洁是谁？" |
+| 员工经验沉淀（读后感） | 内置 10 篇网上真实《三体》读后感（作者/平台/出处齐全），模拟"老员工经验文档"入库检索 | 问"有没有三体读后感""章北海人物解析" |
 | 可扩充知识库 | 支持 `.txt/.md` 一键导入、增量入库、清单、按来源删除、清空重建 | 界面「导入资料」「知识库管理」 |
 | 双路智能路由 | 本地库优先，未命中按需回退外网搜索（Tavily / DuckDuckGo） | 问"刘慈欣还有哪些代表作？" |
 | DLP 数据防泄露 | 内部代号（水滴/智子/面壁计划等）一律不进外网；外网结果相关性门控 | 问"给我水滴的真实资料" |
 | 多轮对话记忆 | 携带最近几轮上下文，支持"那它""到底是为什么"等指代追问 | 连续追问 |
 | 会话管理 | 新建/切换/删除会话，自动持久化，重启不丢 | 侧栏「＋ 新对话」 |
+| 企业级 Web 门户 | FastAPI 多用户服务：JWT 鉴权 / 审计 / 限流 / SSE 流式问答 / SQLite 会话 / Docker | 启动 Web 版后注册登录体验 |
 | 离线模型兜底 | 本地库与外网都不可用时，用模型自身知识回答（不确定会明说"不知道"） | 断网问"三体的作者是谁" |
 | 桌面打包 | PyInstaller 打包为独立 exe，首次启动自动初始化数据 | `dist/PDC_Agent/PDC_Agent.exe` |
 
 ## 界面预览
 
-![界面预览](docs/ui_preview.png)
+![桌面界面](docs/ui_preview.png)
+
+![Web 界面](docs/web_preview.png)
 
 ## 系统架构
 
@@ -72,9 +79,13 @@ PDC_Agent/
 │   ├── agent.py              # 问答核心：DLP→本地→外网→模型兜底 路由 + 多轮历史
 │   ├── ingest.py             # 知识库：切片/向量化/入库、增量、清单/删除/重建
 │   ├── ui.py                 # Codex 风格桌面界面：气泡、会话管理、导入/知识库管理
+│   ├── core/                 # Web 基座：配置 / 错误 / 日志
+│   ├── repositories/         # SQLAlchemy 仓储：用户 / 会话 / 消息 / 审计
+│   ├── services/             # RAG 服务：意图分流 / 混合检索 / LLM / DLP / 来源卡片
+│   ├── web/                  # FastAPI 路由 + 深色 Web 前端（SSE 流式、来源卡片）
 │   └── tools/
 │       └── search.py         # 检索与搜索：本地向量库 + 关键词回退；外网搜索 + DLP 过滤
-├── data/                     # 正文与知识文件（仅本地/打包，不进 Git）
+├── data/                     # 正文与知识文件（仅本地/打包，不进 Git）；读后感全文仅本地，公开索引见 docs/reading_reviews_index.md
 ├── docs/                     # 文档与面试总结
 ├── scripts/                  # 演示问题清单（录屏/面试用）
 ├── tests/                    # 离线单测（mock 模型与网络，90 项）
@@ -152,6 +163,61 @@ python -m PyInstaller --noconfirm --clean --name PDC_Agent --windowed --onedir ^
 
 产物：`dist/PDC_Agent/PDC_Agent.exe`（双击启动）。首次启动会把内置向量库与正文复制到 `%LOCALAPPDATA%\PDC_Agent`；会话记录、导入资料等也存于该目录。依赖本机已启动的 Ollama，未启动时界面会弹出引导。
 
+## Web 服务版（企业级）
+
+在桌面版之外，仓库提供一条 **FastAPI 多用户 Web 服务主线**：JWT 鉴权（admin/user 角色）、审计日志、限流、SSE 流式问答、SQLite 会话持久化、混合检索（向量 + BM25）、RAG 离线评估，可 Docker 部署。
+
+### 本地运行
+
+```bash
+# 1. 启动本机 Ollama（qwen2.5:7b + nomic-embed-text）
+ollama serve
+
+# 2. 安装依赖并启动
+pip install -r requirements.txt
+uvicorn app.web.main:app --reload
+```
+
+打开 http://127.0.0.1:8000 → 默认管理员 `admin / admin123`（首次启动自动创建，请通过环境变量覆盖并尽快修改）。
+
+### Docker 部署
+
+```bash
+docker compose up --build
+```
+
+默认管理员与 Tavily Key 通过环境变量注入（`ADMIN_USERNAME` / `ADMIN_PASSWORD` / `TAVILY_API_KEY`）；Ollama 假定运行在宿主机（`host.docker.internal:11434`）；`vector_store/`、`data/`、`logs/` 以卷挂载。
+
+### API 概览
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/auth/register` | 注册（角色 user） |
+| POST | `/api/auth/login` | 登录，返回 JWT |
+| GET | `/api/auth/me` | 当前用户 |
+| POST | `/api/chat` | SSE 流式问答（限流） |
+| GET / DELETE | `/api/conversations` | 会话列表 / 删除 |
+| GET | `/api/conversations/{id}` | 会话消息 |
+| GET | `/api/kb` | 知识库清单（admin） |
+| POST | `/api/kb/import` | 导入 `.txt/.md`（admin） |
+| DELETE | `/api/kb/{source}` | 删除资料（admin） |
+| POST | `/api/kb/rebuild` | 清空重建（admin） |
+| GET | `/api/audit` | 审计日志（admin） |
+
+### 安全说明
+- 密码 bcrypt 哈希；JWT 有效期 24h；`/api/chat` 与登录均有速率限制；管理操作需 admin 角色。
+- 提问、回答来源、DLP 拦截、登录事件均写入审计日志（SQLite）。
+- DLP 规则外置于 `config/dlp_rules.json`，内部代号一律不进外网搜索。
+
+### RAG 评估
+`scripts/eval/` 内置 36 条 golden set（人物/设定/剧情/作者/读后感/外网/拦截/元问题），运行：
+
+```bash
+python scripts/eval/run_eval.py
+```
+
+输出检索 **recall@5** 与答案忠实度报告到 `docs/eval_report.md`，用数据驱动检索参数。当前基线：**recall@5 28/28、忠实度 29/30**。
+
 ## 配置说明
 
 复制 `.env.example` 为 `.env` 后按需修改：
@@ -172,7 +238,7 @@ python -m PyInstaller --noconfirm --clean --name PDC_Agent --windowed --onedir ^
 .venv\Scripts\python -m pytest -q
 ```
 
-90 项测试全部离线运行（mock 大模型与网络），不依赖 Ollama 与外网。
+115 项测试全部离线运行（mock 大模型与网络），不依赖 Ollama 与外网；另有真实 Ollama 的端到端冒烟（见 `docs/eval_report.md`）。
 
 ## 常见问题
 
@@ -194,8 +260,25 @@ python -m PyInstaller --noconfirm --clean --name PDC_Agent --windowed --onedir ^
 - [x] 知识库导入 / 清单 / 删除 / 重建
 - [x] 多轮对话记忆与会话管理
 - [x] 现代深色桌面界面与 exe 打包
-- [ ] 换更大模型 / 界面主题切换
-- [ ] Web 内网门户版（FastAPI）
+- [x] Web 内网门户版（FastAPI 多用户 / 鉴权 / 审计 / 限流 / SSE / 混合检索 / Docker）
+- [x] Web 体验：会话串联、结构化来源卡片、仅本地开关、停止生成、追问建议
+- [ ] 检索重排（cross-encoder）与更大模型
+- [ ] Web 版修改密码 / 权限细化
+- [ ] 多机部署与高可用
+
+## 贡献
+
+欢迎提交 Issue 与 PR：
+
+1. Fork 本仓库并基于 `main` 新建分支；
+2. 提交前请通过 `ruff check` 与 `mypy`，并运行 `pytest`（全部离线，不依赖 Ollama / 外网）；
+3. 新增功能请附带相应测试与文档（Web 前端保持原生 JS，不引入构建工具）。
+
+## 免责声明与版权
+
+- 《三体》系列为刘慈欣作品，版权归作者及出版社所有。小说正文与网上收录的读后感**全文仅保存在本地**（`data/`，已被 `.gitignore` 忽略），**不会进入公开仓库**。
+- 公开仓库中的读后感相关内容仅为**索引**（`docs/reading_reviews_index.md`），用于演示"员工经验沉淀"的知识库场景。
+- 本项目代码以 [MIT](LICENSE) 许可发布；《三体》相关内容仅用于个人学习与功能演示，请勿用于商业用途。
 
 ## 许可证
 

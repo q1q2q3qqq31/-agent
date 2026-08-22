@@ -3,9 +3,16 @@ __pycache__/
 .env
 *.pyc
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+*.db
 vector_store/
 logs/
 data/*.txt
 !data/three_body.txt
 build/
 dist/
+
+# 读后感全文仅本地（网上真实文章，版权归原作者，不进公开仓库）
+data/读后感-*.md
