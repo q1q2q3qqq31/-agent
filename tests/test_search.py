@@ -183,3 +183,33 @@ def test_fallback_local_search_supports_md(tmp_path, monkeypatch):
     result = search._fallback_local_search("三体的作者是谁", top_k=3)
     assert "[本地结果 1]" in result
     assert "刘慈欣" in result
+
+# ------------------------------------------------ Chinese compound matching
+
+
+def test_has_query_overlap_compound_split():
+    # 中文连写词："三体读后感" 应命中语料中的 "《三体》读后感"
+    assert search._has_query_overlap("三体读后感", "科幻小说《三体》读后感") is True
+    assert search._has_query_overlap("三体读后感", "黑暗森林法则是什么") is False
+
+
+def test_fallback_local_search_compound(tmp_path, monkeypatch):
+    corpus = tmp_path / "reviews.md"
+    corpus.write_text(
+        "# 科幻小说《三体》读后感\n\n作者：某人。这本书写得很精彩。",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(search.settings, "book_path", str(tmp_path))
+    result = search._fallback_local_search("有没有三体读后感", top_k=3)
+    assert "[本地结果 1]" in result
+    assert "读后感" in result
+
+
+def test_has_query_overlap_phrase_bigram():
+    # 中文短语与正文只共享字符二元组（"黑暗森林法则的批评" vs "黑暗森林理论"）也应视为相关
+    assert search._has_query_overlap(
+        "黑暗森林法则的批评有哪些",
+        "黑暗森林理论本质上是一种虚构的宇宙环境下的社会达尔文主义",
+    ) is True
+    # 不相关的实体名仍不应误判
+    assert search._has_query_overlap("汪淼", "叶文洁是《三体》中的角色") is False

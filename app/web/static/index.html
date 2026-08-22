@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDC 智能中枢</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="auth-view" class="auth-wrap hidden">
+    <div class="auth-card">
+      <h1>PDC 智能中枢</h1>
+      <p class="sub">企业内部文档知识库 · 本地大模型</p>
+      <div class="auth-tabs">
+        <button id="tab-login" class="tab active">登录</button>
+        <button id="tab-register" class="tab">注册</button>
+      </div>
+      <div id="auth-form"></div>
+      <p id="auth-msg" class="msg"></p>
+    </div>
+  </div>
+
+  <div id="app-view" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand"><strong>PDC 中枢</strong><span id="whoami"></span></div>
+      <button id="btn-new" class="btn">＋ 新对话</button>
+      <div class="conv-title">会话</div>
+      <ul id="conv-list" class="conv-list"></ul>
+      <div class="side-actions">
+        <button id="btn-kb" class="btn ghost hidden">知识库管理</button>
+        <button id="btn-logout" class="btn ghost">退出登录</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="header"><span id="conv-title" class="title">智能战略中枢</span><span class="header-right"><label class="local-toggle"><input type="checkbox" id="local-only"> 仅本地</label><span id="status" class="status">状态：准备就绪</span></span></header>
+      <div id="messages" class="messages"></div>
+      <div id="chips" class="chips"></div>
+      <footer class="composer">
+        <textarea id="input" rows="1" placeholder="输入问题，回车发送，Shift+Enter 换行…" autocomplete="off"></textarea>
+        <button id="btn-stop" class="btn ghost hidden">停止 ⏹</button>
+        <button id="btn-send" class="btn accent">发送 ➤</button>
+      </footer>
+    </main>
+  </div>
+
+  <div id="kb-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>知识库管理</h3>
+      <div class="kb-actions">
+        <button id="kb-import" class="btn">导入资料</button>
+        <button id="kb-rebuild" class="btn ghost">清空重建</button>
+        <button id="kb-close" class="btn ghost">关闭</button>
+      </div>
+      <ul id="kb-list" class="kb-list"></ul>
+      <input type="file" id="kb-file" accept=".txt,.md" class="hidden">
+    </div>
+  </div>
+
+<script src="/app.js"></script>
+</body>
+</html>

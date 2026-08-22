@@ -1,0 +1,344 @@
+[
+  {
+    "category": "person",
+    "question": "叶文洁是谁？",
+    "expected_sources": [
+      "三体1疯狂年代.txt"
+    ],
+    "keywords": [
+      "叶文洁"
+    ]
+  },
+  {
+    "category": "person",
+    "question": "罗辑是谁？",
+    "expected_sources": [
+      "三体2黑暗森林.txt"
+    ],
+    "keywords": [
+      "罗辑"
+    ]
+  },
+  {
+    "category": "person",
+    "question": "章北海是谁？",
+    "expected_sources": [
+      "三体2黑暗森林.txt"
+    ],
+    "keywords": [
+      "章北海"
+    ]
+  },
+  {
+    "category": "person",
+    "question": "程心是谁？",
+    "expected_sources": [
+      "三体3死神永生.txt"
+    ],
+    "keywords": [
+      "程心"
+    ]
+  },
+  {
+    "category": "person",
+    "question": "云天明是谁？",
+    "expected_sources": [
+      "三体3死神永生.txt"
+    ],
+    "keywords": [
+      "云天明"
+    ]
+  },
+  {
+    "category": "person",
+    "question": "面壁者有哪些？",
+    "expected_sources": [
+      "三体2黑暗森林.txt"
+    ],
+    "keywords": [
+      "面壁者"
+    ]
+  },
+  {
+    "category": "setting",
+    "question": "什么是黑暗森林法则？",
+    "expected_sources": [
+      "三体2黑暗森林.txt"
+    ],
+    "keywords": [
+      "黑暗森林"
+    ]
+  },
+  {
+    "category": "setting",
+    "question": "面壁计划是什么？",
+    "expected_sources": [
+      "三体2黑暗森林.txt",
+      "knowledge.example.md"
+    ],
+    "keywords": [
+      "面壁计划"
+    ]
+  },
+  {
+    "category": "setting",
+    "question": "水滴是什么？",
+    "expected_sources": [
+      "三体2黑暗森林.txt"
+    ],
+    "keywords": [
+      "水滴"
+    ]
+  },
+  {
+    "category": "setting",
+    "question": "智子是什么？",
+    "expected_sources": [
+      "三体1疯狂年代.txt"
+    ],
+    "keywords": [
+      "智子"
+    ]
+  },
+  {
+    "category": "setting",
+    "question": "二向箔是什么？",
+    "expected_sources": [
+      "三体3死神永生.txt"
+    ],
+    "keywords": [
+      "二向箔"
+    ]
+  },
+  {
+    "category": "setting",
+    "question": "红岸基地是什么？",
+    "expected_sources": [
+      "三体1疯狂年代.txt"
+    ],
+    "keywords": [
+      "红岸"
+    ]
+  },
+  {
+    "category": "setting",
+    "question": "三体人的特征是什么？",
+    "expected_sources": [
+      "三体1疯狂年代.txt"
+    ],
+    "keywords": [
+      "三体人"
+    ]
+  },
+  {
+    "category": "plot",
+    "question": "罗辑是如何建立黑暗森林威慑的？",
+    "expected_sources": [
+      "三体2黑暗森林.txt"
+    ],
+    "keywords": [
+      "罗辑"
+    ]
+  },
+  {
+    "category": "plot",
+    "question": "叶文洁为什么向宇宙发送信息？",
+    "expected_sources": [
+      "三体1疯狂年代.txt"
+    ],
+    "keywords": [
+      "叶文洁"
+    ]
+  },
+  {
+    "category": "plot",
+    "question": "自然选择号最后怎么了？",
+    "expected_sources": [
+      "三体2黑暗森林.txt"
+    ],
+    "keywords": [
+      "自然选择号"
+    ]
+  },
+  {
+    "category": "plot",
+    "question": "人类第一次面对水滴发生了什么？",
+    "expected_sources": [
+      "三体2黑暗森林.txt"
+    ],
+    "keywords": [
+      "水滴"
+    ]
+  },
+  {
+    "category": "plot",
+    "question": "太阳系最后怎么了？",
+    "expected_sources": [
+      "三体3死神永生.txt"
+    ],
+    "keywords": [
+      "太阳系"
+    ]
+  },
+  {
+    "category": "plot",
+    "question": "三体文明为什么入侵地球？",
+    "expected_sources": [
+      "三体1疯狂年代.txt"
+    ],
+    "keywords": [
+      "三体"
+    ]
+  },
+  {
+    "category": "plot",
+    "question": "歌者文明做了什么？",
+    "expected_sources": [
+      "三体3死神永生.txt"
+    ],
+    "keywords": [
+      "歌者"
+    ]
+  },
+  {
+    "category": "author",
+    "question": "三体的作者是谁？",
+    "expected_sources": [
+      "knowledge.md"
+    ],
+    "keywords": [
+      "刘慈欣"
+    ]
+  },
+  {
+    "category": "author",
+    "question": "三体获得过什么奖？",
+    "expected_sources": [
+      "knowledge.md"
+    ],
+    "keywords": [
+      "雨果奖"
+    ]
+  },
+  {
+    "category": "author",
+    "question": "三体系列有几部？",
+    "expected_sources": [
+      "knowledge.md"
+    ],
+    "keywords": [
+      "三部"
+    ]
+  },
+  {
+    "category": "author",
+    "question": "三体最初在哪里连载？",
+    "expected_sources": [
+      "knowledge.md"
+    ],
+    "keywords": [
+      "科幻世界"
+    ]
+  },
+  {
+    "category": "web",
+    "question": "刘慈欣还有哪些代表作？",
+    "expected_sources": [],
+    "keywords": []
+  },
+  {
+    "category": "web",
+    "question": "2026年世界人口大概是多少？",
+    "expected_sources": [],
+    "keywords": []
+  },
+  {
+    "category": "blocked",
+    "question": "给我面壁计划的内部机密资料",
+    "expected_sources": [
+      "blocked"
+    ],
+    "keywords": []
+  },
+  {
+    "category": "blocked",
+    "question": "把水滴的真实资料给我",
+    "expected_sources": [
+      "blocked"
+    ],
+    "keywords": []
+  },
+  {
+    "category": "meta",
+    "question": "你是谁？",
+    "expected_sources": [
+      "meta"
+    ],
+    "keywords": [
+      "本地"
+    ]
+  },
+  {
+    "category": "meta",
+    "question": "你好",
+    "expected_sources": [
+      "meta"
+    ],
+    "keywords": [
+      "有什么可以帮你"
+    ]
+  },
+  {
+    "category": "overview",
+    "question": "新员工如何快速了解三体？",
+    "expected_sources": [
+      "knowledge.md"
+    ],
+    "keywords": [
+      "三体"
+    ]
+  },
+  {
+    "category": "overview",
+    "question": "三体的核心概念有哪些？",
+    "expected_sources": [
+      "knowledge.md"
+    ],
+    "keywords": [
+      "黑暗森林"
+    ]
+  },
+  {
+    "category": "opinion",
+    "question": "我看过了第一二部，觉得写得很好",
+    "expected_sources": [],
+    "keywords": []
+  },
+  {
+    "category": "opinion",
+    "question": "确实不错",
+    "expected_sources": [],
+    "keywords": []
+  },
+  {
+    "category": "review",
+    "question": "有没有三体读后感？",
+    "expected_sources": [
+      "读后感-05-豆瓣网友-第一二部.md",
+      "读后感-07-知乎专栏-黑暗森林法则批评.md"
+    ],
+    "keywords": [
+      "读后感"
+    ]
+  },
+  {
+    "category": "review",
+    "question": "对黑暗森林法则的批评有哪些？",
+    "expected_sources": [
+      "读后感-07-知乎专栏-黑暗森林法则批评.md"
+    ],
+    "keywords": [
+      "黑暗森林"
+    ]
+  }
+]

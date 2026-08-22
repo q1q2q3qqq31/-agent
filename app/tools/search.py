@@ -54,12 +54,57 @@ def _extract_primary_terms(query: str) -> str:
     return candidate
 
 
+def _bigrams(token: str) -> set[str]:
+    """Character bigrams of a CJK token (mirrors the web BM25 tokenizer)."""
+    if len(token) < 3:
+        return set()
+    return {token[i : i + 2] for i in range(len(token) - 1)}
+
+
+def _token_match_count(query_tokens: set[str], text_tokens: set[str]) -> int:
+    """Count query tokens that relate to a text token.
+
+    Chinese text has no spaces, so a compound like "三体读后感" in the question may be
+    written as separate tokens ("三体" / "读后感") in the corpus, and a phrase like
+    "黑暗森林法则的批评" may only share character bigrams with a corpus token
+    ("黑暗森林理论"). Equality/containment plus a bigram fallback keeps recall high
+    without dropping the relevance gate for unrelated terms.
+    """
+    count = 0
+    for qt in query_tokens:
+        if not qt:
+            continue
+        if qt in text_tokens:
+            count += 1
+            continue
+        matched = False
+        for tt in text_tokens:
+            if len(qt) >= 2 and len(tt) >= 2 and (qt in tt or tt in qt):
+                matched = True
+                break
+        if matched:
+            count += 1
+            continue
+        qb = _bigrams(qt)
+        if qb:
+            for tt in text_tokens:
+                tb = _bigrams(tt)
+                if tb and len(qb & tb) >= 2:
+                    matched = True
+                    break
+        if matched:
+            count += 1
+    return count
+
+
 def _has_query_overlap(query: str, text: str) -> bool:
     query_tokens = set(_tokenize(query))
     text_tokens = set(_tokenize(text))
     if not query_tokens:
         return False
     if query_tokens & text_tokens:
+        return True
+    if _token_match_count(query_tokens, text_tokens):
         return True
     # 中文整段连写时按词元切分会拆散短语，退化到子串判断
     q = query.strip().lower()
@@ -104,7 +149,7 @@ def _fallback_local_search(query: str, top_k: int = 5) -> str:
             tokens = set(_tokenize(cleaned))
             if not tokens:
                 continue
-            overlap = len(query_tokens & tokens)
+            overlap = _token_match_count(query_tokens, tokens)
             if overlap == 0 and primary_query.lower() not in cleaned.lower():
                 continue
             score = overlap * 2 + (1 if primary_query.lower() in cleaned.lower() else 0)
