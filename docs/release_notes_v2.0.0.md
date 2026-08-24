@@ -26,4 +26,4 @@ uvicorn app.web.main:app --reload
 ## ⚠️ 说明
 
 - 《三体》正文与读后感全文仅本地使用，未随公开仓库分发；公开仓库仅含代码与索引（`docs/reading_reviews_index.md`）。
-- 完整使用说明见 [README](https://github.com/q1q2q3qqq31/Agent)。
+- 完整使用说明见 [README](https://github.com/LMdesignai/Agent)。

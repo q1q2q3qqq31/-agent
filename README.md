@@ -4,9 +4,9 @@
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Version](https://img.shields.io/badge/version-v2.0.0-blue)
-![License](https://img.shields.io/github/license/q1q2q3qqq31/Agent)
-![CI](https://img.shields.io/github/actions/workflow/status/q1q2q3qqq31/Agent/ci.yml)
-![Stars](https://img.shields.io/github/stars/q1q2q3qqq31/Agent)
+![License](https://img.shields.io/github/license/LMdesignai/Agent)
+![CI](https://img.shields.io/github/actions/workflow/status/LMdesignai/Agent/ci.yml)
+![Stars](https://img.shields.io/github/stars/LMdesignai/Agent)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
 **项目定位**：把《三体》当作"公司内部知识库"的演示数据，完整实现 **内网私有化知识库 + 外网情报检索 + DLP 数据防泄露 + 审计日志** 的企业级闭环——断网可用、联网更强；并提供桌面端与 Web 门户两种形态。适合作为"本地化 / 私有化 AI 知识库"的面试作品集项目。
